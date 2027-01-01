@@ -4,7 +4,7 @@ import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { ExperimentType } from "@/lib/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const limited = rateLimit(`explain:${clientKey(request)}`);

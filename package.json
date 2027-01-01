@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "next lint",
     "samples": "python3 scripts/generate_samples.py",
-    "feasibility": "node scripts/feasibility.mjs"
+    "feasibility": "node scripts/feasibility.mjs",
+    "precompute": "node scripts/precompute-samples.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

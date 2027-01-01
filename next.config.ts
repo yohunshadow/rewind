@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
-    "/api/analyze": ["./public/samples/**/*"],
+    "/api/analyze": ["./public/samples/**/*", "./data/sample-extractions.json"],
   },
   async headers() {
     return [

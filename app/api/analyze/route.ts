@@ -4,9 +4,11 @@ import { NextResponse } from "next/server";
 import { extractExperiment, geminiModel, publicGeminiError } from "@/lib/gemini";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { getCachedSample, SAMPLE_FILES, setCachedSample } from "@/lib/sample-cache";
+import precomputed from "@/data/sample-extractions.json";
+import type { Extraction } from "@/lib/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED = new Set(["video/mp4", "video/webm", "video/quicktime", "application/octet-stream", ""]);
@@ -41,13 +43,21 @@ async function analyzeSample(request: Request, started: number) {
     return jsonError("Send a sample id as JSON.", 400);
   }
   const sample = typeof body === "object" && body && "sample" in body ? String((body as { sample: unknown }).sample) : "";
+  const live = typeof body === "object" && body && "live" in body ? Boolean((body as { live: unknown }).live) : false;
   const fileName = SAMPLE_FILES[sample];
   if (!fileName) return jsonError("Unknown sample clip.", 400);
 
-  const cached = getCachedSample(`${geminiModel()}:${sample}`);
-  if (cached) {
-    console.log(`analyze sample=${sample} cache=hit ms=${Date.now() - started}`);
-    return NextResponse.json({ extraction: cached, cached: true });
+  if (!live) {
+    const stored = precomputedSample(sample);
+    if (stored) {
+      console.log(`analyze sample=${sample} cache=precomputed ms=${Date.now() - started}`);
+      return NextResponse.json({ extraction: stored, cached: true, source: "precomputed" });
+    }
+    const cached = getCachedSample(`${geminiModel()}:${sample}`);
+    if (cached) {
+      console.log(`analyze sample=${sample} cache=hit ms=${Date.now() - started}`);
+      return NextResponse.json({ extraction: cached, cached: true, source: "memory" });
+    }
   }
 
   const bytes = await readSample(fileName, request);
@@ -89,6 +99,17 @@ async function readSample(fileName: string, request: Request): Promise<Buffer> {
     if (!response.ok) throw new Error("Sample clip is missing on the server.");
     return Buffer.from(await response.arrayBuffer());
   }
+}
+
+function precomputedSample(sample: string): Extraction | null {
+  const record = precomputed as {
+    model?: string | null;
+    samples?: Record<string, Extraction>;
+  };
+  const extraction = record.samples?.[sample];
+  if (!extraction || !record.model) return null;
+  if (record.model !== geminiModel()) return null;
+  return extraction;
 }
 
 function jsonError(message: string, status: number, headers?: Record<string, string>) {

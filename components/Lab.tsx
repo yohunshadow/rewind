@@ -41,6 +41,8 @@ export function Lab() {
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [scaleM, setScaleM] = useState(1.6);
   const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [cachedNote, setCachedNote] = useState<string | null>(null);
   const recordRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
@@ -80,6 +82,16 @@ export function Lab() {
   }, [playing, params]);
 
   const duration = params?.duration ?? 1;
+
+  useEffect(() => {
+    if (!busy) {
+      setElapsed(0);
+      return;
+    }
+    const started = Date.now();
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 500);
+    return () => window.clearInterval(timer);
+  }, [busy]);
 
   async function loadSample(src: string, id?: string) {
     setError(null);
@@ -154,19 +166,20 @@ export function Lab() {
     setRecording(false);
   }
 
-  async function analyze(blob: Blob, mode: "primary" | "verify", forcedSample?: string) {
+  async function analyze(blob: Blob, mode: "primary" | "verify", forcedSample?: string, live = false) {
     setBusy(true);
     setError(null);
+    setCachedNote(null);
     setStatus(mode === "verify" ? "Uploading the second take…" : "Uploading the clip…");
     try {
       const sampleKey = forcedSample ?? (mode === "primary" ? sampleId : null);
       let response: Response;
       if (sampleKey) {
-        setStatus("Gemini is reading the clip…");
+        setStatus(live ? "Gemini is reading the clip…" : "Loading the Gemini analysis…");
         response = await fetch("/api/analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sample: sampleKey }),
+          body: JSON.stringify({ sample: sampleKey, live }),
         });
       } else {
         const prepared = await compressClip(blob);
@@ -179,6 +192,7 @@ export function Lab() {
       const payload = await readApiJson(response);
       if (!response.ok) throw new Error(payload.error || "Analysis failed.");
       const next = payload.extraction as Extraction;
+      if (payload.cached) setCachedNote("Analyzed by Gemini, cached.");
       if (!next.usable || next.type === "unknown") {
         setError(next.retakeHint || "Film from the side and keep the camera still.");
         setStatus("That clip needs another take.");
@@ -350,6 +364,17 @@ export function Lab() {
           <Pressable className="btn" disabled={!clipBlob || busy} onClick={() => clipBlob && void analyze(clipBlob, "primary")}>
             {busy ? "Working…" : "Analyze with Gemini"}
           </Pressable>
+          {sampleId && (
+            <Pressable className="file-btn" disabled={!clipBlob || busy} onClick={() => clipBlob && void analyze(clipBlob, "primary", sampleId, true)}>
+              Re-run live
+            </Pressable>
+          )}
+          {cachedNote && <p className="status">{cachedNote}</p>}
+          {busy && (
+            <p className="status">
+              {elapsed}s elapsed. Gemini can take up to a minute on the free tier.
+            </p>
+          )}
           {error && <p className="error-text">{error}</p>}
           <p className="notice" style={{ margin: 0 }}>
             Free-tier Gemini may use uploaded clips to improve Google products. Keep faces and private spaces out of the frame.
@@ -487,10 +512,10 @@ function Slider({
   );
 }
 
-async function readApiJson(response: Response): Promise<{ error?: string; extraction?: Extraction; explanation?: string }> {
+async function readApiJson(response: Response): Promise<{ error?: string; extraction?: Extraction; explanation?: string; cached?: boolean }> {
   const text = await response.text();
   try {
-    return JSON.parse(text) as { error?: string; extraction?: Extraction; explanation?: string };
+    return JSON.parse(text) as { error?: string; extraction?: Extraction; explanation?: string; cached?: boolean };
   } catch {
     if (response.status === 504 || /timed out|timeout/i.test(text)) {
       throw new Error("The analysis took too long. Try the sample again, or use a shorter clip.");

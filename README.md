@@ -20,7 +20,8 @@ Every analysis is a live call. Results are never mocked.
 - SDK: official Google GenAI SDK, `@google/genai`, Interactions API (`ai.interactions.create`).
 - Model: `gemini-helium` by default. Override with the server env var `GEMINI_MODEL`. The id was checked against the Gemini API models docs (`gemini-helium`, stable, video understanding, structured outputs, code execution).
 - Video: clips at or under 8 MB are sent inline. Larger clips use the Files API (`ai.files.upload`), then the file is deleted after the call. The browser compresses and trims clips so the request stays under Vercel body limits.
-- Video processing: static sampling at 8 fps, which suits a short full-clip measurement.
+- Video processing: static sampling at 5 fps and low media resolution. The prompt asks for at most 16 positions.
+- Sample cache: `data/sample-extractions.json` stores genuine Gemini outputs for the built-in clips. Judges can re-run a sample live.
 - Structured output: JSON schema constrained to `projectile`, `ramp`, and `pendulum`, including a retake hint when the clip is unusable.
 - Code execution: supported by the model, but not placed on the analyze request. A second code-execution call can outlive the Vercel function limit. The playable simulation is local physics code fitted from Gemini's positions.
 - Verify explanation: a second Gemini call writes two plain-English sentences about why the second take differs from the prediction.
@@ -44,6 +45,14 @@ Deploy on Vercel with `GEMINI_API_KEY` set in the project environment. `GEMINI_M
 npm run build
 npm start
 ```
+
+Precompute the built-in sample analyses with a real Gemini call:
+
+```bash
+GEMINI_API_KEY=... node scripts/precompute-samples.mjs
+```
+
+Commit the resulting `data/sample-extractions.json`. The lab serves those results immediately and labels them as analyzed by Gemini, cached.
 
 Regenerate the sample clips (original synthetic footage, not downloaded video):
 
