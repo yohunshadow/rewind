@@ -2,8 +2,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { extractExperiment, geminiModel, publicGeminiError } from "@/lib/gemini";
-import { clientKey, rateLimit } from "@/lib/rate-limit";
+import { clientKey } from "@/lib/rate-limit";
 import { getCachedSample, SAMPLE_FILES, setCachedSample } from "@/lib/sample-cache";
+import { clipHash, getClipExtraction, setClipExtraction } from "@/lib/clip-cache";
+import { allowLiveAnalysis } from "@/lib/quota";
 import precomputed from "@/data/sample-extractions.json";
 import type { Extraction } from "@/lib/types";
 
@@ -16,13 +18,6 @@ const ALLOWED = new Set(["video/mp4", "video/webm", "video/quicktime", "applicat
 export async function POST(request: Request) {
   const started = Date.now();
   try {
-    const limited = rateLimit(`analyze:${clientKey(request)}`);
-    if (!limited.ok) {
-      return jsonError("Too many analyses from this network. Try again in a few minutes.", 429, {
-        "Retry-After": String(limited.retryAfterSec),
-      });
-    }
-
     const contentType = request.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {
       return await analyzeSample(request, started);
@@ -61,10 +56,11 @@ async function analyzeSample(request: Request, started: number) {
   }
 
   const bytes = await readSample(fileName, request);
-  const extraction = await extractExperiment(bytes, "video/mp4");
+  const extraction = await liveExtract(request, bytes, "video/mp4");
+  if (extraction instanceof Response) return extraction;
   setCachedSample(`${geminiModel()}:${sample}`, extraction);
   console.log(`analyze sample=${sample} cache=miss ms=${Date.now() - started}`);
-  return NextResponse.json({ extraction, cached: false });
+  return NextResponse.json({ extraction, cached: false, source: "live" });
 }
 
 async function analyzeUpload(request: Request, started: number) {
@@ -84,9 +80,23 @@ async function analyzeUpload(request: Request, started: number) {
 
   const mime = file.type && file.type !== "application/octet-stream" ? file.type : "video/mp4";
   const bytes = Buffer.from(await file.arrayBuffer());
-  const extraction = await extractExperiment(bytes, mime);
+  const hash = clipHash(bytes);
+  const cached = getClipExtraction(hash);
+  if (cached) {
+    console.log(`analyze upload cache=hit ms=${Date.now() - started}`);
+    return NextResponse.json({ extraction: cached, cached: true, source: "clip" });
+  }
+  const extraction = await liveExtract(request, bytes, mime);
+  if (extraction instanceof Response) return extraction;
+  setClipExtraction(hash, extraction);
   console.log(`analyze upload bytes=${bytes.byteLength} ms=${Date.now() - started}`);
-  return NextResponse.json({ extraction, cached: false });
+  return NextResponse.json({ extraction, cached: false, source: "live" });
+}
+
+async function liveExtract(request: Request, bytes: Buffer, mime: string): Promise<Extraction | Response> {
+  const gate = allowLiveAnalysis(clientKey(request));
+  if (!gate.ok) return jsonError(gate.message, 429, { "Retry-After": String(gate.retryAfterSec) });
+  return extractExperiment(bytes, mime);
 }
 
 async function readSample(fileName: string, request: Request): Promise<Buffer> {

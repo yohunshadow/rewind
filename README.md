@@ -52,7 +52,9 @@ Precompute the built-in sample analyses with a real Gemini call:
 GEMINI_API_KEY=... node scripts/precompute-samples.mjs
 ```
 
-Commit the resulting `data/sample-extractions.json`. The lab serves those results immediately and labels them as analyzed by Gemini, cached.
+The script skips samples already saved, writes after each success, and stops cleanly if the free-tier daily quota is exhausted. Commit the resulting `data/sample-extractions.json`. The lab serves those results immediately and labels them as analyzed by Gemini, cached.
+
+Live analyses are limited per network and by `GEMINI_DAILY_CAP` (default 15). Cached samples do not call Gemini. `GEMINI_FALLBACK_MODEL` is optional and unset by default.
 
 Regenerate the sample clips (original synthetic footage, not downloaded video):
 

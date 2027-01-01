@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { explainDifference, publicGeminiError } from "@/lib/gemini";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
+import { allowLiveAnalysis } from "@/lib/quota";
 import type { ExperimentType } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -32,6 +33,11 @@ export async function POST(request: Request) {
   const errorLabel = clipText(data.errorLabel);
   if (!predicted || !measured || !errorLabel) {
     return NextResponse.json({ error: "Missing comparison details." }, { status: 400 });
+  }
+
+  const gate = allowLiveAnalysis(clientKey(request));
+  if (!gate.ok) {
+    return NextResponse.json({ error: gate.message }, { status: 429, headers: { "Retry-After": String(gate.retryAfterSec) } });
   }
 
   try {

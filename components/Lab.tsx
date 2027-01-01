@@ -192,7 +192,8 @@ export function Lab() {
       const payload = await readApiJson(response);
       if (!response.ok) throw new Error(payload.error || "Analysis failed.");
       const next = payload.extraction as Extraction;
-      if (payload.cached) setCachedNote("Analyzed by Gemini, cached.");
+      if (payload.cached) setCachedNote(`Analyzed by Gemini, cached. Model: ${next.model}.`);
+      else setCachedNote(`Model: ${next.model}.`);
       if (!next.usable || next.type === "unknown") {
         setError(next.retakeHint || "Film from the side and keep the camera still.");
         setStatus("That clip needs another take.");
