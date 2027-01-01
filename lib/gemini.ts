@@ -102,12 +102,12 @@ export class GeminiConfigError extends Error {}
 export async function extractExperiment(bytes: Buffer, mimeType: string): Promise<Extraction> {
   const ai = getGeminiClient();
   const model = geminiModel();
-  const videoPart = await videoInput(ai, bytes, mimeType);
+  const video = await videoInput(ai, bytes, mimeType);
 
   const interaction = await withTimeout(
     ai.interactions.create({
       model,
-      input: [videoPart, { type: "text", text: EXTRACT_PROMPT }],
+      input: [video.part, { type: "text", text: EXTRACT_PROMPT }],
       response_format: {
         type: "text",
         mime_type: "application/json",
@@ -124,8 +124,8 @@ export async function extractExperiment(bytes: Buffer, mimeType: string): Promis
   // Code execution is intentionally not awaited here. A second Gemini call with
   // code execution can retry for longer than the Vercel function limit, and the
   // playable motion is fitted locally from the extracted positions.
-  if (videoPart && "uri" in videoPart && videoPart.name) {
-    void ai.files.delete({ name: videoPart.name }).catch(() => undefined);
+  if (video.fileName) {
+    void ai.files.delete({ name: video.fileName }).catch(() => undefined);
   }
 
   return parsed;
@@ -170,21 +170,28 @@ async function videoInput(ai: GoogleGenAI, bytes: Buffer, mimeType: string) {
       "Gemini file upload timed out.",
     );
     const ready = await waitForFile(ai, uploaded.name, 12_000);
+    // Do not put the Files API resource name on the video part. Interactions
+    // treats `name` as display_name, and STATIC processing rejects display_name.
     return {
-      type: "video" as const,
-      uri: ready.uri,
-      mime_type: ready.mimeType || mimeType || "video/mp4",
-      processing: { type: "static" as const, fps: 8 },
-      name: ready.name,
+      fileName: ready.name,
+      part: {
+        type: "video" as const,
+        uri: ready.uri,
+        mime_type: ready.mimeType || mimeType || "video/mp4",
+        processing: { type: "static" as const, fps: 8 },
+      },
     };
   } catch (error) {
     if (bytes.byteLength > INLINE_LIMIT) throw error;
     console.error("files api fallback to inline", error instanceof Error ? error.message : "unknown");
     return {
-      type: "video" as const,
-      data: bytes.toString("base64"),
-      mime_type: mimeType || "video/mp4",
-      processing: { type: "static" as const, fps: 8 },
+      fileName: undefined,
+      part: {
+        type: "video" as const,
+        data: bytes.toString("base64"),
+        mime_type: mimeType || "video/mp4",
+        processing: { type: "static" as const, fps: 8 },
+      },
     };
   }
 }
@@ -277,6 +284,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
 
 export function publicGeminiError(error: unknown): { status: number; message: string } {
   const message = error instanceof Error ? error.message : "Gemini request failed.";
+  const status = typeof error === "object" && error && "status" in error ? String((error as { status: unknown }).status) : "";
+  console.error("gemini error", { message, status, name: error instanceof Error ? error.name : typeof error });
   const lower = message.toLowerCase();
   if (error instanceof GeminiConfigError) {
     return { status: 503, message: "The server is missing GEMINI_API_KEY." };
