@@ -25,6 +25,7 @@ export function Lab() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [clipUrl, setClipUrl] = useState<string | null>(null);
   const [clipBlob, setClipBlob] = useState<Blob | null>(null);
+  const [sampleId, setSampleId] = useState<string | null>(null);
   const [status, setStatus] = useState("Choose a sample, upload a clip, or record 3–8 seconds.");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ export function Lab() {
     }
     const sample = query.get("sample");
     const found = SAMPLES.find((item) => item.id === sample);
-    if (found) void loadSample(found.src);
+    if (found) void loadSample(found.src, found.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -80,12 +81,13 @@ export function Lab() {
 
   const duration = params?.duration ?? 1;
 
-  async function loadSample(src: string) {
+  async function loadSample(src: string, id?: string) {
     setError(null);
     setStatus("Loading sample clip…");
     const response = await fetch(src);
     const blob = await response.blob();
     setClip(blob, src);
+    setSampleId(id ?? null);
     setStatus("Sample ready. Analyze it to rebuild the experiment.");
   }
 
@@ -94,6 +96,7 @@ export function Lab() {
     const next = url ?? URL.createObjectURL(blob);
     setClipBlob(blob);
     setClipUrl(next);
+    if (!url) setSampleId(null);
     setExtraction(null);
     setParams(null);
     setMeasured(null);
@@ -151,17 +154,29 @@ export function Lab() {
     setRecording(false);
   }
 
-  async function analyze(blob: Blob, mode: "primary" | "verify") {
+  async function analyze(blob: Blob, mode: "primary" | "verify", forcedSample?: string) {
     setBusy(true);
     setError(null);
-    setStatus(mode === "verify" ? "Reading the second take with Gemini…" : "Sending the clip to Gemini…");
+    setStatus(mode === "verify" ? "Uploading the second take…" : "Uploading the clip…");
     try {
-      const prepared = await compressClip(blob);
-      const form = new FormData();
-      const ext = prepared.type.includes("webm") ? "webm" : prepared.type.includes("quicktime") ? "mov" : "mp4";
-      form.set("video", new File([prepared], `clip.${ext}`, { type: prepared.type || "video/mp4" }));
-      const response = await fetch("/api/analyze", { method: "POST", body: form });
-      const payload = await response.json();
+      const sampleKey = forcedSample ?? (mode === "primary" ? sampleId : null);
+      let response: Response;
+      if (sampleKey) {
+        setStatus("Gemini is reading the clip…");
+        response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sample: sampleKey }),
+        });
+      } else {
+        const prepared = await compressClip(blob);
+        setStatus("Gemini is reading the clip…");
+        const form = new FormData();
+        const ext = prepared.type.includes("webm") ? "webm" : prepared.type.includes("quicktime") ? "mov" : "mp4";
+        form.set("video", new File([prepared], `clip.${ext}`, { type: prepared.type || "video/mp4" }));
+        response = await fetch("/api/analyze", { method: "POST", body: form });
+      }
+      const payload = await readApiJson(response);
       if (!response.ok) throw new Error(payload.error || "Analysis failed.");
       const next = payload.extraction as Extraction;
       if (!next.usable || next.type === "unknown") {
@@ -173,7 +188,7 @@ export function Lab() {
       const video = videoRef.current;
       let tracked: TrackPoint[] = [];
       if (video && mode === "primary") {
-        setStatus("Refining the path in the browser…");
+        setStatus("Building the 3D lab…");
         tracked = await trackVideo(video);
       }
 
@@ -210,9 +225,9 @@ export function Lab() {
             errorLabel: label,
           }),
         });
-        const explained = await explain.json();
+        const explained = await readApiJson(explain);
         if (!explain.ok) throw new Error(explained.error || "Could not explain the difference.");
-        setExplanation(explained.explanation);
+        setExplanation(explained.explanation ?? null);
         setStatus("Second take overlaid on the prediction.");
       }
     } catch (err) {
@@ -310,7 +325,7 @@ export function Lab() {
         <section className="panel stack">
           <h2>Clip</h2>
           {SAMPLES.map((sample) => (
-            <Pressable key={sample.id} className="sample-btn" onClick={() => void loadSample(sample.src)} disabled={busy}>
+            <Pressable key={sample.id} className="sample-btn" onClick={() => void loadSample(sample.src, sample.id)} disabled={busy}>
               {sample.label}
             </Pressable>
           ))}
@@ -419,7 +434,7 @@ export function Lab() {
                     disabled={busy}
                     onClick={async () => {
                       const blob = await fetch(sample.verify).then((r) => r.blob());
-                      await analyze(blob, "verify");
+                      await analyze(blob, "verify", `${sample.id}-verify`);
                     }}
                   >
                     Use the built-in second take
@@ -470,6 +485,18 @@ function Slider({
       </span>
     </label>
   );
+}
+
+async function readApiJson(response: Response): Promise<{ error?: string; extraction?: Extraction; explanation?: string }> {
+  const text = await response.text();
+  try {
+    return JSON.parse(text) as { error?: string; extraction?: Extraction; explanation?: string };
+  } catch {
+    if (response.status === 504 || /timed out|timeout/i.test(text)) {
+      throw new Error("The analysis took too long. Try the sample again, or use a shorter clip.");
+    }
+    throw new Error("The server returned an unreadable response. Try again in a moment.");
+  }
 }
 
 function describe(params: SimParams): string {

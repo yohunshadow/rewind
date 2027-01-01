@@ -104,25 +104,28 @@ export async function extractExperiment(bytes: Buffer, mimeType: string): Promis
   const model = geminiModel();
   const videoPart = await videoInput(ai, bytes, mimeType);
 
-  const interaction = await ai.interactions.create({
-    model,
-    input: [videoPart, { type: "text", text: EXTRACT_PROMPT }],
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: extractionSchema,
-    },
-    generation_config: { thinking_level: "low" },
-  });
+  const interaction = await withTimeout(
+    ai.interactions.create({
+      model,
+      input: [videoPart, { type: "text", text: EXTRACT_PROMPT }],
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: extractionSchema,
+      },
+      generation_config: { thinking_level: "low" },
+    }),
+    45_000,
+    "Gemini timed out while reading the clip.",
+  );
 
   const parsed = parseExtraction(interaction.output_text, model);
 
-  if (parsed.usable && parsed.positions.length >= 4) {
-    parsed.fitNotes = await fitWithCode(ai, model, parsed).catch(() => null);
-  }
-
+  // Code execution is intentionally not awaited here. A second Gemini call with
+  // code execution can retry for longer than the Vercel function limit, and the
+  // playable motion is fitted locally from the extracted positions.
   if (videoPart && "uri" in videoPart && videoPart.name) {
-    await ai.files.delete({ name: videoPart.name }).catch(() => undefined);
+    void ai.files.delete({ name: videoPart.name }).catch(() => undefined);
   }
 
   return parsed;
@@ -135,7 +138,8 @@ export async function explainDifference(input: {
   errorLabel: string;
 }): Promise<string> {
   const ai = getGeminiClient();
-  const interaction = await ai.interactions.create({
+  const interaction = await withTimeout(
+    ai.interactions.create({
     model: geminiModel(),
     input: `A student changed a ${input.type} setup and filmed a second take.
 Predicted: ${input.predicted}
@@ -143,64 +147,59 @@ Measured from the second clip: ${input.measured}
 The overlay is ${input.errorLabel}.
 In two short sentences of plain English, explain the most likely physical reason they differ. Do not invent measurements that were not given.`,
     generation_config: { thinking_level: "low" },
-  });
+    }),
+    25_000,
+    "Gemini timed out while explaining the difference.",
+  );
   const text = interaction.output_text?.trim();
   if (!text) throw new Error("Gemini returned an empty explanation.");
   return text;
 }
 
 async function videoInput(ai: GoogleGenAI, bytes: Buffer, mimeType: string) {
-  if (bytes.byteLength <= INLINE_LIMIT) {
+  // The successful off-platform feasibility run uploaded the clip with the Files API.
+  // Keep that path, but do not poll for a full minute. Small clips fall back to inline.
+  try {
+    const blob = new Blob([new Uint8Array(bytes)], { type: mimeType || "video/mp4" });
+    const uploaded = await withTimeout(
+      ai.files.upload({
+        file: blob,
+        config: { mimeType: mimeType || "video/mp4" },
+      }),
+      12_000,
+      "Gemini file upload timed out.",
+    );
+    const ready = await waitForFile(ai, uploaded.name, 12_000);
+    return {
+      type: "video" as const,
+      uri: ready.uri,
+      mime_type: ready.mimeType || mimeType || "video/mp4",
+      processing: { type: "static" as const, fps: 8 },
+      name: ready.name,
+    };
+  } catch (error) {
+    if (bytes.byteLength > INLINE_LIMIT) throw error;
+    console.error("files api fallback to inline", error instanceof Error ? error.message : "unknown");
     return {
       type: "video" as const,
       data: bytes.toString("base64"),
-      mime_type: mimeType,
+      mime_type: mimeType || "video/mp4",
       processing: { type: "static" as const, fps: 8 },
     };
   }
-
-  const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });
-  const uploaded = await ai.files.upload({
-    file: blob,
-    config: { mimeType },
-  });
-  const ready = await waitForFile(ai, uploaded.name);
-  return {
-    type: "video" as const,
-    uri: ready.uri,
-    mime_type: ready.mimeType || mimeType,
-    processing: { type: "static" as const, fps: 8 },
-    name: ready.name,
-  };
 }
 
-async function waitForFile(ai: GoogleGenAI, name: string | undefined) {
+async function waitForFile(ai: GoogleGenAI, name: string | undefined, budgetMs: number) {
   if (!name) throw new Error("Gemini did not return a file name.");
-  for (let i = 0; i < 40; i++) {
+  const deadline = Date.now() + budgetMs;
+  while (Date.now() < deadline) {
     const file = await ai.files.get({ name });
     const state = String(file.state ?? "");
     if (state === "ACTIVE" || state === "STATE_ACTIVE") return file;
     if (state === "FAILED") throw new Error("Gemini could not process the uploaded video.");
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 400));
   }
   throw new Error("Timed out waiting for Gemini to process the video.");
-}
-
-async function fitWithCode(ai: GoogleGenAI, model: string, extraction: Extraction): Promise<string | null> {
-  const slim = extraction.positions.slice(0, 40).map((p) => ({
-    t: Number(p.t.toFixed(3)),
-    x: Number(p.x.toFixed(4)),
-    y: Number(p.y.toFixed(4)),
-  }));
-  const interaction = await ai.interactions.create({
-    model,
-    input: `These normalized image positions come from a ${extraction.type} clip. x grows right, y grows down.
-${JSON.stringify(slim)}
-Write and run Python to fit a simple physics model and print the fitted angle, speed or friction or length, and the RMS residual. Then reply with one sentence summarizing the fit.`,
-    tools: [{ type: "code_execution" }],
-    generation_config: { thinking_level: "low" },
-  });
-  return interaction.output_text?.trim() || null;
 }
 
 function parseExtraction(text: string | undefined, model: string): Extraction {
@@ -260,6 +259,22 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export function publicGeminiError(error: unknown): { status: number; message: string } {
   const message = error instanceof Error ? error.message : "Gemini request failed.";
   const lower = message.toLowerCase();
@@ -271,6 +286,9 @@ export function publicGeminiError(error: unknown): { status: number; message: st
   }
   if (lower.includes("api key") || lower.includes("401") || lower.includes("403") || lower.includes("permission")) {
     return { status: 502, message: "Gemini rejected the server API key." };
+  }
+  if (lower.includes("timeout") || lower.includes("timed out") || lower.includes("abort")) {
+    return { status: 504, message: "Gemini took too long to read this clip. Try again with a shorter side-view recording." };
   }
   return { status: 502, message: "Gemini could not analyze this clip. Try a shorter side-view recording." };
 }

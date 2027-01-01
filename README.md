@@ -22,7 +22,7 @@ Every analysis is a live call. Results are never mocked.
 - Video: clips at or under 8 MB are sent inline. Larger clips use the Files API (`ai.files.upload`), then the file is deleted after the call. The browser compresses and trims clips so the request stays under Vercel body limits.
 - Video processing: static sampling at 8 fps, which suits a short full-clip measurement.
 - Structured output: JSON schema constrained to `projectile`, `ramp`, and `pendulum`, including a retake hint when the clip is unusable.
-- Code execution: after a usable extraction, Gemini runs Python to fit the sampled positions and returns a one-sentence residual note. The playable simulation itself is local physics code, not the model.
+- Code execution: supported by the model, but not placed on the analyze request. A second code-execution call can outlive the Vercel function limit. The playable simulation is local physics code fitted from Gemini's positions.
 - Verify explanation: a second Gemini call writes two plain-English sentences about why the second take differs from the prediction.
 
 The API key stays on the server as `GEMINI_API_KEY`. It is never exposed to the browser.
