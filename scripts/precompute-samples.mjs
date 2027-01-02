@@ -59,7 +59,7 @@ async function extractWithRetry(id, bytes) {
     process.stderr.write(`extracting ${id} attempt ${attempt}...\n`);
     try {
       const started = Date.now();
-      const extraction = await extractExperiment(bytes, "video/mp4");
+      const extraction = await extractExperiment(bytes, "video/mp4", undefined, referenceFor(id));
       process.stderr.write(`${id} finished in ${Date.now() - started} ms\n`);
       return extraction;
     } catch (error) {
@@ -70,6 +70,12 @@ async function extractWithRetry(id, bytes) {
     }
   }
   throw new Error(`Failed to extract ${id}`);
+}
+
+function referenceFor(id: string) {
+  if (id.startsWith("projectile")) return "ruler 1 m";
+  if (id.startsWith("ramp")) return "ruler 0.6 m";
+  return "ruler 0.5 m";
 }
 
 async function readExisting() {
