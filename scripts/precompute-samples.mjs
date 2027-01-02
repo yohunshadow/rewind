@@ -72,7 +72,7 @@ async function extractWithRetry(id, bytes) {
   throw new Error(`Failed to extract ${id}`);
 }
 
-function referenceFor(id: string) {
+function referenceFor(id) {
   if (id.startsWith("projectile")) return "ruler 1 m";
   if (id.startsWith("ramp")) return "ruler 0.6 m";
   return "ruler 0.5 m";
