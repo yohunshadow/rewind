@@ -275,7 +275,7 @@ button, input, label { font: inherit; }
   font-weight: 650;
 }
 
-.stack { display: grid; gap: 10px; }
+.stack { display: grid; gap: 10px; align-content: start; }
 
 .file-btn, .sample-btn {
   width: 100%;
@@ -305,11 +305,18 @@ button, input, label { font: inherit; }
 
 .scene-wrap {
   position: relative;
-  min-height: 520px;
+  height: 520px;
   border-radius: 28px;
   overflow: hidden;
-  background: linear-gradient(180deg, #f8fcfd, #e7f0f3);
+  background: transparent;
   border: 1px solid var(--line);
+}
+
+.scene-wrap > div:first-of-type,
+.scene-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  background: transparent !important;
 }
 
 .hud {

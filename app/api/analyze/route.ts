@@ -8,6 +8,7 @@ import { clipHash, getClipExtraction, setClipExtraction } from "@/lib/clip-cache
 import { allowLiveAnalysis } from "@/lib/quota";
 import precomputed from "@/data/sample-extractions.json";
 import type { Extraction } from "@/lib/types";
+import { clearProgress, modelNote, setProgress } from "@/lib/progress";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -39,6 +40,7 @@ async function analyzeSample(request: Request, started: number) {
   }
   const sample = typeof body === "object" && body && "sample" in body ? String((body as { sample: unknown }).sample) : "";
   const live = typeof body === "object" && body && "live" in body ? Boolean((body as { live: unknown }).live) : false;
+  const progressId = typeof body === "object" && body && "progressId" in body ? String((body as { progressId: unknown }).progressId) : "";
   const fileName = SAMPLE_FILES[sample];
   if (!fileName) return jsonError("Unknown sample clip.", 400);
 
@@ -56,11 +58,10 @@ async function analyzeSample(request: Request, started: number) {
   }
 
   const bytes = await readSample(fileName, request);
-  const extraction = await liveExtract(request, bytes, "video/mp4");
-  if (extraction instanceof Response) return extraction;
-  setCachedSample(`${geminiModel()}:${sample}`, extraction);
-  console.log(`analyze sample=${sample} cache=miss ms=${Date.now() - started}`);
-  return NextResponse.json({ extraction, cached: false, source: "live" });
+  return liveResponse(request, bytes, "video/mp4", progressId, started, (extraction) => {
+    setCachedSample(`${geminiModel()}:${sample}`, extraction);
+    console.log(`analyze sample=${sample} cache=miss ms=${Date.now() - started}`);
+  });
 }
 
 async function analyzeUpload(request: Request, started: number) {
@@ -71,6 +72,7 @@ async function analyzeUpload(request: Request, started: number) {
     return jsonError("Send the clip as multipart form data.", 400);
   }
 
+  const progressId = String(form.get("progressId") || "");
   const file = form.get("video");
   if (!(file instanceof File)) return jsonError("Attach a video clip.", 400);
   if (!ALLOWED.has(file.type)) return jsonError("Use an MP4, WebM, or QuickTime clip.", 415);
@@ -86,17 +88,46 @@ async function analyzeUpload(request: Request, started: number) {
     console.log(`analyze upload cache=hit ms=${Date.now() - started}`);
     return NextResponse.json({ extraction: cached, cached: true, source: "clip" });
   }
-  const extraction = await liveExtract(request, bytes, mime);
-  if (extraction instanceof Response) return extraction;
-  setClipExtraction(hash, extraction);
-  console.log(`analyze upload bytes=${bytes.byteLength} ms=${Date.now() - started}`);
-  return NextResponse.json({ extraction, cached: false, source: "live" });
+  return liveResponse(request, bytes, mime, progressId, started, (extraction) => {
+    setClipExtraction(hash, extraction);
+    console.log(`analyze upload bytes=${bytes.byteLength} ms=${Date.now() - started}`);
+  });
 }
 
-async function liveExtract(request: Request, bytes: Buffer, mime: string): Promise<Extraction | Response> {
+function liveResponse(
+  request: Request,
+  bytes: Buffer,
+  mime: string,
+  progressId: string,
+  started: number,
+  onDone: (extraction: Extraction) => void,
+) {
   const gate = allowLiveAnalysis(clientKey(request));
   if (!gate.ok) return jsonError(gate.message, 429, { "Retry-After": String(gate.retryAfterSec) });
-  return extractExperiment(bytes, mime);
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (payload: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`));
+      try {
+        const extraction = await extractExperiment(bytes, mime, (event) => {
+          const note = modelNote(event);
+          if (progressId) setProgress(progressId, note);
+          send({ stage: "model", note });
+        });
+        onDone(extraction);
+        send({ stage: "done", extraction, cached: false, source: "live" });
+      } catch (error) {
+        const mapped = publicGeminiError(error);
+        send({ stage: "error", error: mapped.message, status: mapped.status });
+      } finally {
+        if (progressId) clearProgress(progressId);
+        controller.close();
+      }
+    },
+  });
+  void started;
+  return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8" } });
 }
 
 async function readSample(fileName: string, request: Request): Promise<Buffer> {

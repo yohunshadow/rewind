@@ -13,8 +13,12 @@ export function geminiModel(): string {
   return geminiModelJs();
 }
 
-export async function extractExperiment(bytes: Buffer, mimeType: string): Promise<Extraction> {
-  return extractExperimentJs(bytes, mimeType) as Promise<Extraction>;
+export async function extractExperiment(
+  bytes: Buffer,
+  mimeType: string,
+  onProgress?: (event: { model: string; fallback: boolean; primary?: string }) => void,
+): Promise<Extraction> {
+  return extractExperimentJs(bytes, mimeType, onProgress) as Promise<Extraction>;
 }
 
 export async function explainDifference(input: {

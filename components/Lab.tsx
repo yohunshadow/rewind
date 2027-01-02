@@ -43,6 +43,7 @@ export function Lab() {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [cachedNote, setCachedNote] = useState<string | null>(null);
+  const [modelNote, setModelNote] = useState("Reading the clip with Gemini Helium…");
   const recordRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
@@ -170,27 +171,42 @@ export function Lab() {
     setBusy(true);
     setError(null);
     setCachedNote(null);
+    setModelNote("Reading the clip with Gemini Helium…");
     setStatus(mode === "verify" ? "Uploading the second take…" : "Uploading the clip…");
     try {
       const sampleKey = forcedSample ?? (mode === "primary" ? sampleId : null);
+      const progressId = crypto.randomUUID();
+      const poll = window.setInterval(() => {
+        void fetch(`/api/analyze/progress?id=${progressId}`)
+          .then((response) => response.json())
+          .then((payload: { note?: string | null }) => {
+            if (payload.note) setModelNote(payload.note);
+          })
+          .catch(() => undefined);
+      }, 1000);
       let response: Response;
-      if (sampleKey) {
-        setStatus(live ? "Gemini is reading the clip…" : "Loading the Gemini analysis…");
-        response = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sample: sampleKey, live }),
-        });
-      } else {
-        const prepared = await compressClip(blob);
-        setStatus("Gemini is reading the clip…");
-        const form = new FormData();
-        const ext = prepared.type.includes("webm") ? "webm" : prepared.type.includes("quicktime") ? "mov" : "mp4";
-        form.set("video", new File([prepared], `clip.${ext}`, { type: prepared.type || "video/mp4" }));
-        response = await fetch("/api/analyze", { method: "POST", body: form });
+      try {
+        if (sampleKey) {
+          setStatus(live ? "Gemini is reading the clip…" : "Loading the Gemini analysis…");
+          response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sample: sampleKey, live, progressId }),
+          });
+        } else {
+          const prepared = await compressClip(blob);
+          setStatus("Gemini is reading the clip…");
+          const form = new FormData();
+          const ext = prepared.type.includes("webm") ? "webm" : prepared.type.includes("quicktime") ? "mov" : "mp4";
+          form.set("video", new File([prepared], `clip.${ext}`, { type: prepared.type || "video/mp4" }));
+          form.set("progressId", progressId);
+          response = await fetch("/api/analyze", { method: "POST", body: form });
+        }
+      } finally {
+        window.clearInterval(poll);
       }
-      const payload = await readApiJson(response);
-      if (!response.ok) throw new Error(payload.error || "Analysis failed.");
+      const payload = await readAnalyzeResponse(response, (note) => setModelNote(note));
+      if (!response.ok || payload.error) throw new Error(payload.error || "Analysis failed.");
       const next = payload.extraction as Extraction;
       if (payload.cached) setCachedNote(`Analyzed by Gemini, cached. Model: ${next.model}.`);
       else setCachedNote(`Model: ${next.model}.`);
@@ -365,15 +381,15 @@ export function Lab() {
           <Pressable className="btn" disabled={!clipBlob || busy} onClick={() => clipBlob && void analyze(clipBlob, "primary")}>
             {busy ? "Working…" : "Analyze with Gemini"}
           </Pressable>
-          {sampleId && (
-            <Pressable className="file-btn" disabled={!clipBlob || busy} onClick={() => clipBlob && void analyze(clipBlob, "primary", sampleId, true)}>
+          {sampleId && !busy && (
+            <Pressable className="file-btn" disabled={!clipBlob} onClick={() => clipBlob && void analyze(clipBlob, "primary", sampleId, true)}>
               Re-run live
             </Pressable>
           )}
           {cachedNote && <p className="status">{cachedNote}</p>}
           {busy && (
             <p className="status">
-              {elapsed}s elapsed. Gemini can take up to a minute on the free tier.
+              {modelNote} {elapsed}s elapsed. On the free tier this can take a few minutes.
             </p>
           )}
           {error && <p className="error-text">{error}</p>}
@@ -511,6 +527,33 @@ function Slider({
       </span>
     </label>
   );
+}
+
+async function readAnalyzeResponse(
+  response: Response,
+  onNote: (note: string) => void,
+): Promise<{ error?: string; extraction?: Extraction; cached?: boolean }> {
+  const type = response.headers.get("content-type") || "";
+  if (!type.includes("ndjson") || !response.body) return readApiJson(response);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let donePayload: { error?: string; extraction?: Extraction; cached?: boolean } | null = null;
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line) as { stage?: string; note?: string; error?: string; extraction?: Extraction; cached?: boolean };
+      if (event.stage === "model" && event.note) onNote(event.note);
+      if (event.stage === "done" || event.stage === "error") donePayload = event;
+    }
+  }
+  if (!donePayload) throw new Error("The analysis ended before Gemini returned a result.");
+  return donePayload;
 }
 
 async function readApiJson(response: Response): Promise<{ error?: string; extraction?: Extraction; explanation?: string; cached?: boolean }> {
