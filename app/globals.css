@@ -277,6 +277,15 @@ button, input, label { font: inherit; }
 
 .stack { display: grid; gap: 10px; align-content: start; }
 
+.file-btn input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
 .file-btn, .sample-btn {
   width: 100%;
   text-align: left;

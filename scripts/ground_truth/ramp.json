@@ -5,6 +5,7 @@
   "width": 960,
   "height": 540,
   "px_per_m": 320.0,
+  "ruler_m": 0.6,
   "incline_angle_deg": 28,
   "friction_mu": 0.12,
   "accel_m_s2": 3.5661101246160603,

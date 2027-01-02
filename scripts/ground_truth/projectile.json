@@ -5,6 +5,7 @@
   "width": 960,
   "height": 540,
   "px_per_m": 118.0,
+  "ruler_m": 1.0,
   "launch_speed_m_s": 6.4,
   "launch_angle_deg": 58,
   "range_m": 3.752762908910691,

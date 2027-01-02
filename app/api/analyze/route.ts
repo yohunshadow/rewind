@@ -41,6 +41,7 @@ async function analyzeSample(request: Request, started: number) {
   const sample = typeof body === "object" && body && "sample" in body ? String((body as { sample: unknown }).sample) : "";
   const live = typeof body === "object" && body && "live" in body ? Boolean((body as { live: unknown }).live) : false;
   const progressId = typeof body === "object" && body && "progressId" in body ? String((body as { progressId: unknown }).progressId) : "";
+  const referenceLength = typeof body === "object" && body && "referenceLength" in body ? String((body as { referenceLength: unknown }).referenceLength) : "";
   const fileName = SAMPLE_FILES[sample];
   if (!fileName) return jsonError("Unknown sample clip.", 400);
 
@@ -58,7 +59,7 @@ async function analyzeSample(request: Request, started: number) {
   }
 
   const bytes = await readSample(fileName, request);
-  return liveResponse(request, bytes, "video/mp4", progressId, started, (extraction) => {
+  return liveResponse(request, bytes, "video/mp4", progressId, referenceLength, started, (extraction) => {
     setCachedSample(`${geminiModel()}:${sample}`, extraction);
     console.log(`analyze sample=${sample} cache=miss ms=${Date.now() - started}`);
   });
@@ -73,6 +74,7 @@ async function analyzeUpload(request: Request, started: number) {
   }
 
   const progressId = String(form.get("progressId") || "");
+  const referenceLength = String(form.get("referenceLength") || "");
   const file = form.get("video");
   if (!(file instanceof File)) return jsonError("Attach a video clip.", 400);
   if (!ALLOWED.has(file.type)) return jsonError("Use an MP4, WebM, or QuickTime clip.", 415);
@@ -82,13 +84,13 @@ async function analyzeUpload(request: Request, started: number) {
 
   const mime = file.type && file.type !== "application/octet-stream" ? file.type : "video/mp4";
   const bytes = Buffer.from(await file.arrayBuffer());
-  const hash = clipHash(bytes);
+  const hash = clipHash(Buffer.concat([bytes, Buffer.from(referenceLength)]));
   const cached = getClipExtraction(hash);
   if (cached) {
     console.log(`analyze upload cache=hit ms=${Date.now() - started}`);
     return NextResponse.json({ extraction: cached, cached: true, source: "clip" });
   }
-  return liveResponse(request, bytes, mime, progressId, started, (extraction) => {
+  return liveResponse(request, bytes, mime, progressId, referenceLength, started, (extraction) => {
     setClipExtraction(hash, extraction);
     console.log(`analyze upload bytes=${bytes.byteLength} ms=${Date.now() - started}`);
   });
@@ -99,6 +101,7 @@ function liveResponse(
   bytes: Buffer,
   mime: string,
   progressId: string,
+  referenceLength: string,
   started: number,
   onDone: (extraction: Extraction) => void,
 ) {
@@ -114,7 +117,7 @@ function liveResponse(
           const note = modelNote(event);
           if (progressId) setProgress(progressId, note);
           send({ stage: "model", note });
-        });
+        }, referenceLength);
         onDone(extraction);
         send({ stage: "done", extraction, cached: false, source: "live" });
       } catch (error) {

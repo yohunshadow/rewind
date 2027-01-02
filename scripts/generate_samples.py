@@ -92,15 +92,15 @@ def backdrop(seed: int) -> Image.Image:
 
 def draw_ruler(draw: ImageDraw.ImageDraw, x: int, y: int, px_per_m: float, meters: float = 0.5) -> None:
     length = int(meters * px_per_m)
-    draw.rounded_rectangle([x, y, x + length, y + 28], radius=3, fill=(236, 214, 92), outline=(40, 32, 16), width=2)
-    ticks = int(meters * 100)
+    draw.rounded_rectangle([x, y, x + length, y + 34], radius=3, fill=(236, 214, 92), outline=(40, 32, 16), width=2)
+    ticks = int(round(meters * 10))
     for i in range(ticks + 1):
-        tx = x + int(i / 100 * px_per_m)
-        h = 16 if i % 10 == 0 else (11 if i % 5 == 0 else 7)
-        draw.line([(tx, y), (tx, y + h)], fill=(30, 24, 12), width=1)
-        if i % 10 == 0:
-            draw.text((tx + 2, y + 12), str(i), fill=(30, 24, 12), font=font(11))
-    draw.text((x + 4, y - 16), "cm", fill=(40, 32, 20), font=font(12))
+        tx = x + int(i / 10 * px_per_m)
+        h = 18 if i % 5 == 0 else 11
+        draw.line([(tx, y), (tx, y + h)], fill=(30, 24, 12), width=2 if i % 5 == 0 else 1)
+    label = f"{meters:g} m"
+    draw.text((x + 4, y - 18), label, fill=(20, 16, 10), font=font(16))
+    draw.text((x + max(4, length - 48), y + 16), label, fill=(20, 16, 10), font=font(14))
 
 
 def ball(draw: ImageDraw.ImageDraw, x: float, y: float, r: int = 16) -> None:
@@ -156,6 +156,7 @@ def render_projectile(name: str, speed: float, angle_deg: float, duration: float
             "width": W,
             "height": H,
             "px_per_m": px_per_m,
+            "ruler_m": 1.0,
             "launch_speed_m_s": speed,
             "launch_angle_deg": angle_deg,
             "range_m": vx * t_land,
@@ -217,6 +218,7 @@ def render_ramp(name: str, angle_deg: float, mu: float, duration: float = 5.0) -
             "width": W,
             "height": H,
             "px_per_m": px_per_m,
+            "ruler_m": 0.6,
             "incline_angle_deg": angle_deg,
             "friction_mu": mu,
             "accel_m_s2": accel,
@@ -268,6 +270,7 @@ def render_pendulum(name: str, length_m: float, theta0_deg: float, damping: floa
             "width": W,
             "height": H,
             "px_per_m": px_per_m,
+            "ruler_m": 0.5,
             "length_m": length_m,
             "initial_angle_deg": theta0_deg,
             "damping": damping,

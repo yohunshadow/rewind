@@ -190,6 +190,94 @@ export function metersPerNormX(extraction: Extraction, frameWidth: number, frame
   return 1.6;
 }
 
+export function reconcileScale(
+  type: ExperimentType,
+  points: TrackPoint[],
+  rulerScale: number,
+  aspect: number,
+): { metersPerNormX: number; note: string | null } {
+  const gravity = type === "projectile" ? projectileScale(points, aspect) : type === "pendulum" ? pendulumScale(points, aspect) : null;
+  if (!gravity) {
+    return {
+      metersPerNormX: rulerScale,
+      note: type === "ramp" ? "Ramp scale uses the ruler, then g along the incline to estimate friction." : null,
+    };
+  }
+  const ratio = rulerScale > 0 ? gravity / rulerScale : Infinity;
+  if (ratio > 1.6 || ratio < 0.62) {
+    return {
+      metersPerNormX: gravity,
+      note: `Ruler scale and gravity disagreed, so the scale was set from ${type === "pendulum" ? "the pendulum period" : "vertical acceleration under g"}.`,
+    };
+  }
+  return { metersPerNormX: (rulerScale + gravity) / 2, note: null };
+}
+
+function projectileScale(points: TrackPoint[], aspect: number): number | null {
+  if (points.length < 5) return null;
+  const t0 = points[0].t;
+  const startY = points[0].y;
+  let apex = 0;
+  for (let i = 1; i < points.length; i++) if (points[i].y < points[apex].y) apex = i;
+  const flight = points.filter((p, i) => i <= apex || p.y < startY - 0.01);
+  if (flight.length < 5) return null;
+  // y_norm = a + b t + c t^2, image y grows downward.
+  let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, sy = 0, sty = 0, st2y = 0;
+  for (const p of flight) {
+    const t = p.t - t0;
+    const t2 = t * t;
+    s0 += 1;
+    s1 += t;
+    s2 += t2;
+    s3 += t2 * t;
+    s4 += t2 * t2;
+    sy += p.y;
+    sty += t * p.y;
+    st2y += t2 * p.y;
+  }
+  const c = solve3(s0, s1, s2, s1, s2, s3, s2, s3, s4, sy, sty, st2y);
+  if (c == null || c < 0.02) return null;
+  const accelNorm = 2 * c;
+  const scale = G / (accelNorm * Math.max(0.2, aspect));
+  return Number.isFinite(scale) && scale > 0.2 ? scale : null;
+}
+
+function pendulumScale(points: TrackPoint[], aspect: number): number | null {
+  if (points.length < 6) return null;
+  const xs = points.map((p) => p.x);
+  const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const period = estimatePeriod(
+    points.map((p) => ({ t: p.t, x: p.x, y: p.y })),
+    midX,
+  );
+  if (!period) return null;
+  const lengthM = (G * period * period) / (4 * Math.PI * Math.PI);
+  const top = points.reduce((best, p) => (p.y < best.y ? p : best));
+  const radii = points.map((p) => Math.hypot(p.x - midX, (p.y - top.y) * aspect));
+  const radius = median(radii);
+  if (radius < 0.02) return null;
+  const scale = lengthM / radius;
+  return Number.isFinite(scale) && scale > 0.2 ? scale : null;
+}
+
+function solve3(
+  a11: number, a12: number, a13: number,
+  a21: number, a22: number, a23: number,
+  a31: number, a32: number, a33: number,
+  b1: number, b2: number, b3: number,
+): number | null {
+  const det =
+    a11 * (a22 * a33 - a23 * a32) -
+    a12 * (a21 * a33 - a23 * a31) +
+    a13 * (a21 * a32 - a22 * a31);
+  if (Math.abs(det) < 1e-9) return null;
+  const detC =
+    a11 * (a22 * b3 - b2 * a32) -
+    a12 * (a21 * b3 - b2 * a31) +
+    b1 * (a21 * a32 - a22 * a31);
+  return detC / det;
+}
+
 export function aspectFix(width: number, height: number): number {
   return width > 0 ? height / width : 9 / 16;
 }

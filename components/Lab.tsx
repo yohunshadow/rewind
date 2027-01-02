@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable } from "@/components/Pressable";
-import { aspectFix, fitParams, fuseTracks, metersPerNormX, toMetric, trajectoryError } from "@/lib/fit";
+import { aspectFix, fitParams, fuseTracks, metersPerNormX, reconcileScale, toMetric, trajectoryError } from "@/lib/fit";
 import { simulate } from "@/lib/physics";
 import { decodeExperiment, encodeExperiment } from "@/lib/share";
 import { compressClip, trackVideo } from "@/lib/tracking";
@@ -44,6 +44,8 @@ export function Lab() {
   const [elapsed, setElapsed] = useState(0);
   const [cachedNote, setCachedNote] = useState<string | null>(null);
   const [modelNote, setModelNote] = useState("Reading the clip with Gemini Helium…");
+  const [referenceLength, setReferenceLength] = useState("ruler 30 cm");
+  const [scaleNote, setScaleNote] = useState<string | null>(null);
   const recordRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
@@ -191,7 +193,7 @@ export function Lab() {
           response = await fetch("/api/analyze", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sample: sampleKey, live, progressId }),
+            body: JSON.stringify({ sample: sampleKey, live, progressId, referenceLength }),
           });
         } else {
           const prepared = await compressClip(blob);
@@ -200,6 +202,7 @@ export function Lab() {
           const ext = prepared.type.includes("webm") ? "webm" : prepared.type.includes("quicktime") ? "mov" : "mp4";
           form.set("video", new File([prepared], `clip.${ext}`, { type: prepared.type || "video/mp4" }));
           form.set("progressId", progressId);
+          form.set("referenceLength", referenceLength);
           response = await fetch("/api/analyze", { method: "POST", body: form });
         }
       } finally {
@@ -225,8 +228,11 @@ export function Lab() {
 
       const width = video?.videoWidth || 960;
       const height = video?.videoHeight || 540;
-      const meters = metersPerNormX(next, width, height);
+      const ruler = metersPerNormX(next, width, height);
       const fusedTrack = fuseTracks(next.positions, tracked);
+      const reconciled = reconcileScale(next.type, fusedTrack, ruler, aspectFix(width, height));
+      const meters = reconciled.metersPerNormX;
+      setScaleNote(reconciled.note);
       const metric = toMetric(fusedTrack, meters, aspectFix(width, height));
       const fitted = fitParams(next, metric, video?.duration || 4);
 
@@ -361,6 +367,21 @@ export function Lab() {
             </Pressable>
           ))}
           <label className="file-btn">
+            Reference length
+            <input
+              value={referenceLength}
+              onChange={(event) => setReferenceLength(event.target.value)}
+              placeholder="ruler 30 cm"
+            />
+          </label>
+          <div className="hero-actions">
+            {["15 cm", "30 cm", "1 m", "none"].map((preset) => (
+              <Pressable key={preset} className="file-btn" onClick={() => setReferenceLength(preset === "none" ? "none" : `ruler ${preset}`)}>
+                {preset}
+              </Pressable>
+            ))}
+          </div>
+          <label className="file-btn">
             Upload a clip
             <input
               type="file"
@@ -387,6 +408,7 @@ export function Lab() {
             </Pressable>
           )}
           {cachedNote && <p className="status">{cachedNote}</p>}
+          {scaleNote && <p className="status">{scaleNote}</p>}
           {busy && (
             <p className="status">
               {modelNote} {elapsed}s elapsed. On the free tier this can take a few minutes.

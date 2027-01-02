@@ -17,8 +17,9 @@ export async function extractExperiment(
   bytes: Buffer,
   mimeType: string,
   onProgress?: (event: { model: string; fallback: boolean; primary?: string }) => void,
+  referenceLength?: string,
 ): Promise<Extraction> {
-  return extractExperimentJs(bytes, mimeType, onProgress) as Promise<Extraction>;
+  return extractExperimentJs(bytes, mimeType, onProgress, referenceLength) as Promise<Extraction>;
 }
 
 export async function explainDifference(input: {

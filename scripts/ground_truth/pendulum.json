@@ -5,6 +5,7 @@
   "width": 960,
   "height": 540,
   "px_per_m": 340.0,
+  "ruler_m": 0.5,
   "length_m": 0.72,
   "initial_angle_deg": 26,
   "damping": 0.08,
