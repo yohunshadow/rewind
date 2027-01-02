@@ -1,6 +1,6 @@
 {
   "model": "gemini-helium",
-  "generatedAt": "2027-01-02T08:22:07.220Z",
+  "generatedAt": "2027-01-02T08:31:30.395Z",
   "samples": {
     "projectile": {
       "usable": true,
@@ -8,9 +8,9 @@
       "type": "projectile",
       "confidence": 0.99,
       "scale": {
-        "cue": "yellow ruler at bottom left spanning x=0.043 to x=0.163",
-        "metersPerNormX": 0.833,
-        "notes": "Assuming the ruler is a standard 10 cm (0.1 m) ruler, its width of ~0.12 normalized units corresponds to ~0.833 m per full image width."
+        "cue": "1 m ruler at bottom left",
+        "metersPerNormX": 8,
+        "notes": "The 1 m ruler spans approximately from x=0.042 to x=0.167 (width ~0.125 normalized units), so the full image width is about 8 m."
       },
       "events": [
         {
@@ -19,7 +19,7 @@
         },
         {
           "name": "apex",
-          "t": 0.45
+          "t": 0.4
         },
         {
           "name": "land",
@@ -30,7 +30,7 @@
         {
           "t": 0,
           "x": 0.141,
-          "y": 0.664
+          "y": 0.665
         },
         {
           "t": 0.2,
@@ -45,42 +45,27 @@
         {
           "t": 0.6,
           "x": 0.391,
-          "y": 0.431
+          "y": 0.428
         },
         {
           "t": 0.8,
           "x": 0.474,
-          "y": 0.519
+          "y": 0.517
         },
         {
           "t": 1,
           "x": 0.558,
-          "y": 0.694
+          "y": 0.692
         },
         {
           "t": 1.2,
           "x": 0.575,
           "y": 0.742
-        },
-        {
-          "t": 1.6,
-          "x": 0.575,
-          "y": 0.742
-        },
-        {
-          "t": 2,
-          "x": 0.575,
-          "y": 0.742
-        },
-        {
-          "t": 2.4,
-          "x": 0.575,
-          "y": 0.742
         }
       ],
       "parameters": {
-        "angleDeg": 45,
-        "initialSpeed": 0.5,
+        "angleDeg": 60,
+        "initialSpeed": 6.6,
         "frictionMu": null,
         "damping": null,
         "lengthM": null,
@@ -95,14 +80,18 @@
       "type": "ramp",
       "confidence": 0.99,
       "scale": {
-        "cue": "Yellow cm ruler in bottom left, 0 to 60 cm",
+        "cue": "0.6 m ruler at bottom-left",
         "metersPerNormX": 3,
-        "notes": "The ruler spans from x=0.04 to x=0.24, which is 0.20 of the image width for 0.6 m, so 0.6 / 0.20 = 3.0 meters per full image width."
+        "notes": "The yellow ruler labeled 0.6 m spans approximately 0.2 of the normalized frame width (from x~0.04 to x~0.24), so 0.6 m / 0.2 = 3.0 m per full image width."
       },
       "events": [
         {
           "name": "release",
           "t": 0
+        },
+        {
+          "name": "bottom",
+          "t": 0.8
         },
         {
           "name": "stop",
@@ -113,68 +102,33 @@
         {
           "t": 0,
           "x": 0.133,
-          "y": 0.258
+          "y": 0.26
         },
         {
           "t": 0.2,
           "x": 0.168,
-          "y": 0.292
+          "y": 0.296
         },
         {
           "t": 0.4,
-          "x": 0.245,
-          "y": 0.362
+          "x": 0.247,
+          "y": 0.365
         },
         {
           "t": 0.6,
           "x": 0.365,
-          "y": 0.472
+          "y": 0.476
         },
         {
           "t": 0.8,
           "x": 0.44,
-          "y": 0.545
-        },
-        {
-          "t": 1,
-          "x": 0.44,
-          "y": 0.545
-        },
-        {
-          "t": 1.4,
-          "x": 0.44,
-          "y": 0.545
-        },
-        {
-          "t": 2,
-          "x": 0.44,
-          "y": 0.545
-        },
-        {
-          "t": 2.6,
-          "x": 0.44,
-          "y": 0.545
-        },
-        {
-          "t": 3.4,
-          "x": 0.44,
-          "y": 0.545
-        },
-        {
-          "t": 4.2,
-          "x": 0.44,
-          "y": 0.545
-        },
-        {
-          "t": 4.8,
-          "x": 0.44,
-          "y": 0.545
+          "y": 0.548
         }
       ],
       "parameters": {
-        "angleDeg": 28,
+        "angleDeg": 30,
         "initialSpeed": null,
-        "frictionMu": 0.05,
+        "frictionMu": 0.15,
         "damping": null,
         "lengthM": null,
         "periodS": null
@@ -188,9 +142,9 @@
       "type": "pendulum",
       "confidence": 0.99,
       "scale": {
-        "cue": "yellow 50 cm ruler at bottom left",
-        "metersPerNormX": 2.94,
-        "notes": "ruler spans from x=0.05 to x=0.22 (width 0.17) for 0.50 m"
+        "cue": "0.5 m ruler in bottom left corner",
+        "metersPerNormX": 2.66,
+        "notes": "The 0.5 m ruler spans from x=0.03 to x=0.218, which is 0.188 of the normalized width."
       },
       "events": [
         {
@@ -199,79 +153,83 @@
         },
         {
           "name": "bottom",
-          "t": 0.43
-        },
-        {
-          "name": "apex",
-          "t": 0.85
+          "t": 0.4
         },
         {
           "name": "bottom",
-          "t": 1.28
-        },
-        {
-          "name": "apex",
-          "t": 1.7
+          "t": 1.2
         },
         {
           "name": "bottom",
-          "t": 2.13
+          "t": 2
         },
         {
-          "name": "apex",
-          "t": 2.55
+          "name": "bottom",
+          "t": 3
+        },
+        {
+          "name": "bottom",
+          "t": 3.8
+        },
+        {
+          "name": "bottom",
+          "t": 4.6
+        },
+        {
+          "name": "bottom",
+          "t": 5.4
         }
       ],
       "positions": [
         {
           "t": 0,
-          "x": 0.607,
-          "y": 0.531
+          "x": 0.608,
+          "y": 0.54
         },
         {
           "t": 0.4,
           "x": 0.483,
-          "y": 0.583
+          "y": 0.585
         },
         {
           "t": 0.8,
-          "x": 0.394,
-          "y": 0.538
+          "x": 0.395,
+          "y": 0.545
         },
         {
           "t": 1.2,
           "x": 0.495,
-          "y": 0.583
+          "y": 0.585
         },
         {
           "t": 1.6,
-          "x": 0.597,
-          "y": 0.548
+          "x": 0.598,
+          "y": 0.545
         },
         {
           "t": 2,
-          "x": 0.521,
-          "y": 0.579
+          "x": 0.522,
+          "y": 0.582
         },
         {
           "t": 2.4,
-          "x": 0.411,
+          "x": 0.412,
           "y": 0.555
         },
         {
           "t": 2.8,
-          "x": 0.464,
-          "y": 0.579
+          "x": 0.462,
+          "y": 0.582
         },
         {
           "t": 3.2,
           "x": 0.576,
-          "y": 0.559
+          "y": 0.562
         },
         {
           "t": 3.6,
           "x": 0.548,
-          "y": 0.573
+          "y": 0.576
         },
         {
           "t": 4,
@@ -281,31 +239,31 @@
         {
           "t": 4.4,
           "x": 0.443,
-          "y": 0.569
+          "y": 0.572
         },
         {
           "t": 4.8,
-          "x": 0.55,
-          "y": 0.573
+          "x": 0.548,
+          "y": 0.576
         },
         {
           "t": 5.2,
           "x": 0.562,
-          "y": 0.566
+          "y": 0.572
         },
         {
           "t": 5.6,
-          "x": 0.464,
-          "y": 0.579
+          "x": 0.465,
+          "y": 0.582
         }
       ],
       "parameters": {
-        "angleDeg": 24,
+        "angleDeg": 25,
         "initialSpeed": null,
         "frictionMu": null,
         "damping": 0.08,
-        "lengthM": 0.72,
-        "periodS": 1.7
+        "lengthM": 0.68,
+        "periodS": 1.66
       },
       "model": "gemini-helium",
       "fitNotes": null
@@ -316,9 +274,9 @@
       "type": "projectile",
       "confidence": 0.99,
       "scale": {
-        "cue": "yellow ruler at bottom left (0 to 100 cm = 1.0 m)",
-        "metersPerNormX": 8,
-        "notes": "The ruler spans from approximately x=0.043 to x=0.168 (width ~0.125 normalized), representing 1 meter."
+        "cue": "1 m yellow ruler at bottom left",
+        "metersPerNormX": 7.69,
+        "notes": "The 1 m ruler spans approximately from x=0.035 to x=0.165 (width ~0.13 in normalized x), so 1 / 0.13 ≈ 7.69 m per normalized x."
       },
       "events": [
         {
@@ -327,7 +285,7 @@
         },
         {
           "name": "apex",
-          "t": 0.35
+          "t": 0.4
         },
         {
           "name": "land",
@@ -341,13 +299,13 @@
       "positions": [
         {
           "t": 0,
-          "x": 0.142,
-          "y": 0.684
+          "x": 0.143,
+          "y": 0.654
         },
         {
           "t": 0.2,
-          "x": 0.224,
-          "y": 0.584
+          "x": 0.223,
+          "y": 0.585
         },
         {
           "t": 0.4,
@@ -356,48 +314,43 @@
         },
         {
           "t": 0.6,
-          "x": 0.388,
+          "x": 0.389,
           "y": 0.635
         },
         {
           "t": 0.8,
-          "x": 0.446,
+          "x": 0.448,
           "y": 0.742
         },
         {
           "t": 1,
-          "x": 0.446,
+          "x": 0.448,
           "y": 0.742
         },
         {
           "t": 1.2,
-          "x": 0.446,
+          "x": 0.448,
           "y": 0.742
         },
         {
           "t": 1.4,
-          "x": 0.446,
+          "x": 0.448,
           "y": 0.742
         },
         {
           "t": 1.6,
-          "x": 0.446,
+          "x": 0.448,
           "y": 0.742
         },
         {
           "t": 1.8,
-          "x": 0.446,
-          "y": 0.742
-        },
-        {
-          "t": 2,
-          "x": 0.446,
+          "x": 0.448,
           "y": 0.742
         }
       ],
       "parameters": {
-        "angleDeg": 48,
-        "initialSpeed": 4.9,
+        "angleDeg": 51,
+        "initialSpeed": 5,
         "frictionMu": null,
         "damping": null,
         "lengthM": null,
@@ -412,9 +365,9 @@
       "type": "ramp",
       "confidence": 0.99,
       "scale": {
-        "cue": "ruler at bottom left from 0 to 60 cm",
+        "cue": "0.6 m ruler",
         "metersPerNormX": 3,
-        "notes": "ruler 0 to 60 cm spans from about x=0.04 to x=0.24 (0.20 normalized width), so full width is about 3.0 m"
+        "notes": "The 0.6 m ruler spans from x=0.04 to x=0.24 (width 0.20 normalized units), giving 3.0 meters per full image width."
       },
       "events": [
         {
@@ -429,59 +382,59 @@
       "positions": [
         {
           "t": 0,
-          "x": 0.138,
+          "x": 0.135,
           "y": 0.26
         },
         {
           "t": 0.2,
-          "x": 0.178,
-          "y": 0.318
+          "x": 0.18,
+          "y": 0.31
         },
         {
           "t": 0.4,
-          "x": 0.278,
-          "y": 0.443
+          "x": 0.28,
+          "y": 0.43
         },
         {
           "t": 0.6,
           "x": 0.415,
-          "y": 0.62
+          "y": 0.625
         },
         {
           "t": 0.8,
           "x": 0.415,
-          "y": 0.62
+          "y": 0.625
         },
         {
           "t": 1,
           "x": 0.415,
-          "y": 0.62
+          "y": 0.625
         },
         {
           "t": 1.2,
           "x": 0.415,
-          "y": 0.62
+          "y": 0.625
         },
         {
           "t": 1.4,
           "x": 0.415,
-          "y": 0.62
+          "y": 0.625
         },
         {
           "t": 1.6,
           "x": 0.415,
-          "y": 0.62
+          "y": 0.625
         },
         {
           "t": 1.8,
           "x": 0.415,
-          "y": 0.62
+          "y": 0.625
         }
       ],
       "parameters": {
-        "angleDeg": 37,
+        "angleDeg": 38,
         "initialSpeed": null,
-        "frictionMu": 0.05,
+        "frictionMu": 0.15,
         "damping": null,
         "lengthM": null,
         "periodS": null
@@ -495,9 +448,9 @@
       "type": "pendulum",
       "confidence": 0.99,
       "scale": {
-        "cue": "yellow 50 cm ruler in bottom left corner",
-        "metersPerNormX": 2.78,
-        "notes": "50 cm ruler spans from approximately x=0.04 to x=0.22 (width ~0.18 of image width), giving ~2.78 m per full image width."
+        "cue": "yellow ruler labeled 0.5 m on the bottom left",
+        "metersPerNormX": 2.75,
+        "notes": "The 0.5 m ruler spans approximately 0.182 of the normalized image width (from x=0.036 to x=0.218)."
       },
       "events": [
         {
@@ -506,144 +459,117 @@
         },
         {
           "name": "bottom",
-          "t": 0.32
-        },
-        {
-          "name": "apex",
-          "t": 0.7
+          "t": 0.35
         },
         {
           "name": "bottom",
           "t": 1.05
         },
         {
-          "name": "apex",
-          "t": 1.4
-        },
-        {
           "name": "bottom",
           "t": 1.75
         },
         {
-          "name": "apex",
-          "t": 2.1
-        },
-        {
           "name": "bottom",
-          "t": 2.5
-        },
-        {
-          "name": "apex",
-          "t": 2.85
+          "t": 2.45
         },
         {
           "name": "bottom",
           "t": 3.2
         },
         {
-          "name": "apex",
-          "t": 3.55
-        },
-        {
           "name": "bottom",
           "t": 3.9
-        },
-        {
-          "name": "apex",
-          "t": 4.25
         },
         {
           "name": "bottom",
           "t": 4.6
         },
         {
-          "name": "apex",
-          "t": 5
-        },
-        {
           "name": "bottom",
-          "t": 5.4
-        },
-        {
-          "name": "apex",
-          "t": 5.8
+          "t": 5.35
         }
       ],
       "positions": [
         {
           "t": 0,
-          "x": 0.57,
-          "y": 0.44
+          "x": 0.568,
+          "y": 0.435
+        },
+        {
+          "t": 0.2,
+          "x": 0.526,
+          "y": 0.453
         },
         {
           "t": 0.4,
           "x": 0.47,
-          "y": 0.45
+          "y": 0.452
+        },
+        {
+          "t": 0.6,
+          "x": 0.435,
+          "y": 0.435
         },
         {
           "t": 0.8,
-          "x": 0.44,
-          "y": 0.44
+          "x": 0.443,
+          "y": 0.439
+        },
+        {
+          "t": 1,
+          "x": 0.494,
+          "y": 0.456
         },
         {
           "t": 1.2,
-          "x": 0.55,
-          "y": 0.45
+          "x": 0.546,
+          "y": 0.445
+        },
+        {
+          "t": 1.4,
+          "x": 0.562,
+          "y": 0.438
         },
         {
           "t": 1.6,
-          "x": 0.54,
-          "y": 0.45
+          "x": 0.537,
+          "y": 0.449
+        },
+        {
+          "t": 1.8,
+          "x": 0.483,
+          "y": 0.455
         },
         {
           "t": 2,
-          "x": 0.44,
-          "y": 0.44
+          "x": 0.442,
+          "y": 0.439
+        },
+        {
+          "t": 2.2,
+          "x": 0.441,
+          "y": 0.439
         },
         {
           "t": 2.4,
-          "x": 0.48,
-          "y": 0.45
+          "x": 0.482,
+          "y": 0.455
         },
         {
           "t": 2.8,
-          "x": 0.56,
-          "y": 0.44
+          "x": 0.558,
+          "y": 0.441
         },
         {
           "t": 3.2,
-          "x": 0.5,
-          "y": 0.46
+          "x": 0.498,
+          "y": 0.456
         },
         {
           "t": 3.6,
-          "x": 0.44,
-          "y": 0.44
-        },
-        {
-          "t": 4,
-          "x": 0.52,
-          "y": 0.45
-        },
-        {
-          "t": 4.4,
-          "x": 0.55,
-          "y": 0.45
-        },
-        {
-          "t": 4.8,
-          "x": 0.46,
-          "y": 0.45
-        },
-        {
-          "t": 5.2,
-          "x": 0.46,
-          "y": 0.45
-        },
-        {
-          "t": 5.6,
-          "x": 0.54,
-          "y": 0.45
+          "x": 0.442,
+          "y": 0.439
         }
       ],
       "parameters": {
@@ -651,8 +577,8 @@
         "initialSpeed": null,
         "frictionMu": null,
         "damping": 0.02,
-        "lengthM": 0.5,
-        "periodS": 1.42
+        "lengthM": 0.51,
+        "periodS": 1.43
       },
       "model": "gemini-helium",
       "fitNotes": null
