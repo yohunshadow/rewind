@@ -1,0 +1,587 @@
+{
+  "model": "gemini-helium",
+  "generatedAt": "2027-01-02T08:31:30.395Z",
+  "samples": {
+    "projectile": {
+      "usable": true,
+      "retakeHint": null,
+      "type": "projectile",
+      "confidence": 0.99,
+      "scale": {
+        "cue": "1 m ruler at bottom left",
+        "metersPerNormX": 8,
+        "notes": "The 1 m ruler spans approximately from x=0.042 to x=0.167 (width ~0.125 normalized units), so the full image width is about 8 m."
+      },
+      "events": [
+        {
+          "name": "launch",
+          "t": 0
+        },
+        {
+          "name": "apex",
+          "t": 0.4
+        },
+        {
+          "name": "land",
+          "t": 1.2
+        }
+      ],
+      "positions": [
+        {
+          "t": 0,
+          "x": 0.141,
+          "y": 0.665
+        },
+        {
+          "t": 0.2,
+          "x": 0.225,
+          "y": 0.502
+        },
+        {
+          "t": 0.4,
+          "x": 0.308,
+          "y": 0.422
+        },
+        {
+          "t": 0.6,
+          "x": 0.391,
+          "y": 0.428
+        },
+        {
+          "t": 0.8,
+          "x": 0.474,
+          "y": 0.517
+        },
+        {
+          "t": 1,
+          "x": 0.558,
+          "y": 0.692
+        },
+        {
+          "t": 1.2,
+          "x": 0.575,
+          "y": 0.742
+        }
+      ],
+      "parameters": {
+        "angleDeg": 60,
+        "initialSpeed": 6.6,
+        "frictionMu": null,
+        "damping": null,
+        "lengthM": null,
+        "periodS": null
+      },
+      "model": "gemini-helium",
+      "fitNotes": null
+    },
+    "ramp": {
+      "usable": true,
+      "retakeHint": null,
+      "type": "ramp",
+      "confidence": 0.99,
+      "scale": {
+        "cue": "0.6 m ruler at bottom-left",
+        "metersPerNormX": 3,
+        "notes": "The yellow ruler labeled 0.6 m spans approximately 0.2 of the normalized frame width (from x~0.04 to x~0.24), so 0.6 m / 0.2 = 3.0 m per full image width."
+      },
+      "events": [
+        {
+          "name": "release",
+          "t": 0
+        },
+        {
+          "name": "bottom",
+          "t": 0.8
+        },
+        {
+          "name": "stop",
+          "t": 0.8
+        }
+      ],
+      "positions": [
+        {
+          "t": 0,
+          "x": 0.133,
+          "y": 0.26
+        },
+        {
+          "t": 0.2,
+          "x": 0.168,
+          "y": 0.296
+        },
+        {
+          "t": 0.4,
+          "x": 0.247,
+          "y": 0.365
+        },
+        {
+          "t": 0.6,
+          "x": 0.365,
+          "y": 0.476
+        },
+        {
+          "t": 0.8,
+          "x": 0.44,
+          "y": 0.548
+        }
+      ],
+      "parameters": {
+        "angleDeg": 30,
+        "initialSpeed": null,
+        "frictionMu": 0.15,
+        "damping": null,
+        "lengthM": null,
+        "periodS": null
+      },
+      "model": "gemini-helium",
+      "fitNotes": null
+    },
+    "pendulum": {
+      "usable": true,
+      "retakeHint": null,
+      "type": "pendulum",
+      "confidence": 0.99,
+      "scale": {
+        "cue": "0.5 m ruler in bottom left corner",
+        "metersPerNormX": 2.66,
+        "notes": "The 0.5 m ruler spans from x=0.03 to x=0.218, which is 0.188 of the normalized width."
+      },
+      "events": [
+        {
+          "name": "release",
+          "t": 0
+        },
+        {
+          "name": "bottom",
+          "t": 0.4
+        },
+        {
+          "name": "bottom",
+          "t": 1.2
+        },
+        {
+          "name": "bottom",
+          "t": 2
+        },
+        {
+          "name": "bottom",
+          "t": 3
+        },
+        {
+          "name": "bottom",
+          "t": 3.8
+        },
+        {
+          "name": "bottom",
+          "t": 4.6
+        },
+        {
+          "name": "bottom",
+          "t": 5.4
+        }
+      ],
+      "positions": [
+        {
+          "t": 0,
+          "x": 0.608,
+          "y": 0.54
+        },
+        {
+          "t": 0.4,
+          "x": 0.483,
+          "y": 0.585
+        },
+        {
+          "t": 0.8,
+          "x": 0.395,
+          "y": 0.545
+        },
+        {
+          "t": 1.2,
+          "x": 0.495,
+          "y": 0.585
+        },
+        {
+          "t": 1.6,
+          "x": 0.598,
+          "y": 0.545
+        },
+        {
+          "t": 2,
+          "x": 0.522,
+          "y": 0.582
+        },
+        {
+          "t": 2.4,
+          "x": 0.412,
+          "y": 0.555
+        },
+        {
+          "t": 2.8,
+          "x": 0.462,
+          "y": 0.582
+        },
+        {
+          "t": 3.2,
+          "x": 0.576,
+          "y": 0.562
+        },
+        {
+          "t": 3.6,
+          "x": 0.548,
+          "y": 0.576
+        },
+        {
+          "t": 4,
+          "x": 0.436,
+          "y": 0.566
+        },
+        {
+          "t": 4.4,
+          "x": 0.443,
+          "y": 0.572
+        },
+        {
+          "t": 4.8,
+          "x": 0.548,
+          "y": 0.576
+        },
+        {
+          "t": 5.2,
+          "x": 0.562,
+          "y": 0.572
+        },
+        {
+          "t": 5.6,
+          "x": 0.465,
+          "y": 0.582
+        }
+      ],
+      "parameters": {
+        "angleDeg": 25,
+        "initialSpeed": null,
+        "frictionMu": null,
+        "damping": 0.08,
+        "lengthM": 0.68,
+        "periodS": 1.66
+      },
+      "model": "gemini-helium",
+      "fitNotes": null
+    },
+    "projectile-verify": {
+      "usable": true,
+      "retakeHint": null,
+      "type": "projectile",
+      "confidence": 0.99,
+      "scale": {
+        "cue": "1 m yellow ruler at bottom left",
+        "metersPerNormX": 7.69,
+        "notes": "The 1 m ruler spans approximately from x=0.035 to x=0.165 (width ~0.13 in normalized x), so 1 / 0.13 ≈ 7.69 m per normalized x."
+      },
+      "events": [
+        {
+          "name": "launch",
+          "t": 0
+        },
+        {
+          "name": "apex",
+          "t": 0.4
+        },
+        {
+          "name": "land",
+          "t": 0.8
+        },
+        {
+          "name": "stop",
+          "t": 0.8
+        }
+      ],
+      "positions": [
+        {
+          "t": 0,
+          "x": 0.143,
+          "y": 0.654
+        },
+        {
+          "t": 0.2,
+          "x": 0.223,
+          "y": 0.585
+        },
+        {
+          "t": 0.4,
+          "x": 0.306,
+          "y": 0.568
+        },
+        {
+          "t": 0.6,
+          "x": 0.389,
+          "y": 0.635
+        },
+        {
+          "t": 0.8,
+          "x": 0.448,
+          "y": 0.742
+        },
+        {
+          "t": 1,
+          "x": 0.448,
+          "y": 0.742
+        },
+        {
+          "t": 1.2,
+          "x": 0.448,
+          "y": 0.742
+        },
+        {
+          "t": 1.4,
+          "x": 0.448,
+          "y": 0.742
+        },
+        {
+          "t": 1.6,
+          "x": 0.448,
+          "y": 0.742
+        },
+        {
+          "t": 1.8,
+          "x": 0.448,
+          "y": 0.742
+        }
+      ],
+      "parameters": {
+        "angleDeg": 51,
+        "initialSpeed": 5,
+        "frictionMu": null,
+        "damping": null,
+        "lengthM": null,
+        "periodS": null
+      },
+      "model": "gemini-helium",
+      "fitNotes": null
+    },
+    "ramp-verify": {
+      "usable": true,
+      "retakeHint": null,
+      "type": "ramp",
+      "confidence": 0.99,
+      "scale": {
+        "cue": "0.6 m ruler",
+        "metersPerNormX": 3,
+        "notes": "The 0.6 m ruler spans from x=0.04 to x=0.24 (width 0.20 normalized units), giving 3.0 meters per full image width."
+      },
+      "events": [
+        {
+          "name": "release",
+          "t": 0
+        },
+        {
+          "name": "stop",
+          "t": 0.6
+        }
+      ],
+      "positions": [
+        {
+          "t": 0,
+          "x": 0.135,
+          "y": 0.26
+        },
+        {
+          "t": 0.2,
+          "x": 0.18,
+          "y": 0.31
+        },
+        {
+          "t": 0.4,
+          "x": 0.28,
+          "y": 0.43
+        },
+        {
+          "t": 0.6,
+          "x": 0.415,
+          "y": 0.625
+        },
+        {
+          "t": 0.8,
+          "x": 0.415,
+          "y": 0.625
+        },
+        {
+          "t": 1,
+          "x": 0.415,
+          "y": 0.625
+        },
+        {
+          "t": 1.2,
+          "x": 0.415,
+          "y": 0.625
+        },
+        {
+          "t": 1.4,
+          "x": 0.415,
+          "y": 0.625
+        },
+        {
+          "t": 1.6,
+          "x": 0.415,
+          "y": 0.625
+        },
+        {
+          "t": 1.8,
+          "x": 0.415,
+          "y": 0.625
+        }
+      ],
+      "parameters": {
+        "angleDeg": 38,
+        "initialSpeed": null,
+        "frictionMu": 0.15,
+        "damping": null,
+        "lengthM": null,
+        "periodS": null
+      },
+      "model": "gemini-helium",
+      "fitNotes": null
+    },
+    "pendulum-verify": {
+      "usable": true,
+      "retakeHint": null,
+      "type": "pendulum",
+      "confidence": 0.99,
+      "scale": {
+        "cue": "yellow ruler labeled 0.5 m on the bottom left",
+        "metersPerNormX": 2.75,
+        "notes": "The 0.5 m ruler spans approximately 0.182 of the normalized image width (from x=0.036 to x=0.218)."
+      },
+      "events": [
+        {
+          "name": "release",
+          "t": 0
+        },
+        {
+          "name": "bottom",
+          "t": 0.35
+        },
+        {
+          "name": "bottom",
+          "t": 1.05
+        },
+        {
+          "name": "bottom",
+          "t": 1.75
+        },
+        {
+          "name": "bottom",
+          "t": 2.45
+        },
+        {
+          "name": "bottom",
+          "t": 3.2
+        },
+        {
+          "name": "bottom",
+          "t": 3.9
+        },
+        {
+          "name": "bottom",
+          "t": 4.6
+        },
+        {
+          "name": "bottom",
+          "t": 5.35
+        }
+      ],
+      "positions": [
+        {
+          "t": 0,
+          "x": 0.568,
+          "y": 0.435
+        },
+        {
+          "t": 0.2,
+          "x": 0.526,
+          "y": 0.453
+        },
+        {
+          "t": 0.4,
+          "x": 0.47,
+          "y": 0.452
+        },
+        {
+          "t": 0.6,
+          "x": 0.435,
+          "y": 0.435
+        },
+        {
+          "t": 0.8,
+          "x": 0.443,
+          "y": 0.439
+        },
+        {
+          "t": 1,
+          "x": 0.494,
+          "y": 0.456
+        },
+        {
+          "t": 1.2,
+          "x": 0.546,
+          "y": 0.445
+        },
+        {
+          "t": 1.4,
+          "x": 0.562,
+          "y": 0.438
+        },
+        {
+          "t": 1.6,
+          "x": 0.537,
+          "y": 0.449
+        },
+        {
+          "t": 1.8,
+          "x": 0.483,
+          "y": 0.455
+        },
+        {
+          "t": 2,
+          "x": 0.442,
+          "y": 0.439
+        },
+        {
+          "t": 2.2,
+          "x": 0.441,
+          "y": 0.439
+        },
+        {
+          "t": 2.4,
+          "x": 0.482,
+          "y": 0.455
+        },
+        {
+          "t": 2.8,
+          "x": 0.558,
+          "y": 0.441
+        },
+        {
+          "t": 3.2,
+          "x": 0.498,
+          "y": 0.456
+        },
+        {
+          "t": 3.6,
+          "x": 0.442,
+          "y": 0.439
+        }
+      ],
+      "parameters": {
+        "angleDeg": 20,
+        "initialSpeed": null,
+        "frictionMu": null,
+        "damping": 0.02,
+        "lengthM": 0.51,
+        "periodS": 1.43
+      },
+      "model": "gemini-helium",
+      "fitNotes": null
+    }
+  }
+}
